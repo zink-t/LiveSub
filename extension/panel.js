@@ -236,6 +236,8 @@ export class Panel {
       h('h3', {}, '登录态访问'),
       h('label', { class: 'check' }, this.signIn = h('input', { type: 'checkbox', checked: app.subs.ui.signIn, onchange: e => app.setUi({ signIn: e.target.checked }) }), '使用 Chrome 登录状态打开受限视频'),
       h('p', { class: 'note' }, '仅在匿名无法访问会员/限定视频时启用，需先在 Chrome 登录目标站点。Cookie 仅在本地使用，不落盘、不发给 AI。'),
+      h('h3', {}, '软件更新'),
+      app.software.controls,
       h('h3', {}, '故障排查'),
       this.parsers = h('p', { class: 'note' }),
       this.renew = h('button', { class: 'btn', type: 'button', style: 'margin-bottom:16px', onclick: () => app.updateParsers() }, '更新解析组件'),

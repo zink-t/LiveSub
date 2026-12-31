@@ -1,5 +1,6 @@
 import { VERSION, api, socket, start } from './backend.js';
 import './pick.js';
+import { Software } from './software.js';
 import { Danmaku } from './danmaku.js';
 import { Files, hand, has } from './files.js';
 import { exportLog, note } from './log.js';
@@ -34,6 +35,7 @@ const subs = new Subtitles(stage, $('sub'), patch => { setUi(patch); panel.syncU
 subs.picture = () => video;
 const app = {
   cfg: null, view: null, api, toast, player, subs, danmaku, setUi,
+  software: new Software($, toast),
   /** A file with everything that helps to find out what went wrong. */
   exportLog: () => exportLog({
     video: { time: video.currentTime, ready: video.readyState, paused: video.paused, error: video.error?.message ?? '', width: video.videoWidth, height: video.videoHeight },
@@ -243,6 +245,7 @@ async function connect() {
   ws.onopen = () => { boot = ''; };
   ws.onmessage = e => handle(JSON.parse(e.data));
   ws.onclose = () => {
+    if (app.software.reloading) return;
     if (known) $('hold').hidden = false, $('hold').textContent = '与后端连接断开，正在重连…', $('hold').dataset.lost = '1', $('hold').dataset.text = '';
     setTimeout(connect, 800);
   };
@@ -250,7 +253,9 @@ async function connect() {
 
 function handle(m) {
   if (m.type === 'read') hand(ws, m);
+  else if (m.type === 'update') app.software.show(m.update);
   else if (m.type === 'hello') {
+    app.software.show(m.update);
     delete $('hold').dataset.lost;
     // The backend was started anew and knows nothing of what was playing.
     const next = afterwards;

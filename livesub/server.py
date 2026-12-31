@@ -32,6 +32,7 @@ from .switching import GB, Switching, installed, missing, models, title
 from .segmenter import Segment
 from .session import Session, clean_cache
 from .translate import Translator, list_models
+from .updates import Updates
 
 log = logging.getLogger("livesub.server")
 EXTENSION_ORIGIN = "chrome-extension://" + Path(__file__).with_name("extension_id.txt").read_text("utf-8").strip()
@@ -56,6 +57,7 @@ class App:
         self.maker = Maker(self.cfg, lambda: self.broadcast({"type": "making", "making": self.maker.view()}))
         self.finder = Finder(self.cfg, lambda: self.broadcast({"type": "finding", "finding": self.finder.view()}))
         self.parsers = parsers.Parsers()
+        self.updates = Updates(self.broadcast)
         self.leaving = asyncio.Event()  # this program is to be started anew
         self.http: aiohttp.ClientSession = None  # type: ignore[assignment]  # set on startup
 
@@ -86,6 +88,8 @@ class App:
             raise web.HTTPForbidden(text="forbidden origin")
         if request.method == "POST" and request.content_type != "application/json":
             raise web.HTTPUnsupportedMediaType()
+        if request.method == "POST" and self.updates.installing:
+            return web.json_response({"error": "LiveSub 正在更新，请稍候。"}, status=409)
         try:
             return await handler(request)
         except ValueError as e:  # a body that is not JSON, or a setting of the wrong kind
@@ -108,6 +112,7 @@ class App:
                 loop.default_exception_handler(ctx)
 
         loop.set_exception_handler(quiet)
+        self.checking = asyncio.create_task(self.updates.check())
         self.watching = asyncio.create_task(self.watch())
         self.tidying = asyncio.create_task(cli.tidy())  # what was left when this program was cut short
         for model in (LOCAL, SPARE, PLAMO):
@@ -133,6 +138,8 @@ class App:
             await ws.close()
 
     async def cleanup(self, app: web.Application) -> None:
+        self.checking.cancel()
+        await asyncio.gather(self.checking, return_exceptions=True)
         self.watching.cancel()
         await asyncio.to_thread(PLAMO.stop)
         await cli.POOL.close()
@@ -412,6 +419,23 @@ class App:
         """Newer yt-dlp and streamlink, because a site cannot be read any more."""
         return web.json_response(await self.parsers.update())
 
+    async def software_update(self, request):
+        if request.headers.get("Origin") != EXTENSION_ORIGIN:
+            raise web.HTTPForbidden()
+        body = await request.json()
+        if body == {"action": "check"}:
+            await self.updates.check()
+        elif (self.updates.asset and body == {"action": "install", "version": self.updates.asset.version}
+              and not self.updates.installing):
+            if self.at_work() or self.open_lock.locked() or self.session and self.session.state in ("starting", "running"):
+                return web.json_response({"error": "请先停止播放，等待导出、下载或其他任务完成后再更新。"}, status=409)
+            await self.updates.apply()
+            if self.updates.state == "ready":
+                asyncio.get_running_loop().call_later(0.5, self.leaving.set)
+        else:
+            return web.json_response({"error": "请重新检查版本。"}, status=409)
+        return web.json_response(self.updates.view())
+
     async def restart(self, request):
         """Ends this program, unless something would be lost. The page starts it anew."""
         if ok := not self.at_work():
@@ -421,7 +445,7 @@ class App:
     def at_work(self) -> bool:
         """Whether something goes on that must not be cut short: a download, a file about a topic, or the subtitles of a whole video."""
         s = self.session
-        return bool(self.switching.busy or self.maker.busy or self.finder.busy or self.parsers.busy or "downloading" in (LOCAL.state, SPARE.state, PLAMO.state)
+        return bool(self.updates.installing or self.switching.busy or self.maker.busy or self.finder.busy or self.parsers.busy or "downloading" in (LOCAL.state, SPARE.state, PLAMO.state)
                     or s and s.export and not s.finished and s.state in ("starting", "running"))
 
     async def study(self, request):
@@ -487,7 +511,7 @@ class App:
             self.memory.probed = time.time()
             self.measuring = asyncio.create_task(self.measure())
         try:
-            await ws.send_json({"type": "hello", **self.config_view(), "session": s.status() if s else None, "terms": s.terms.public() if s else None,
+            await ws.send_json({"type": "hello", "update": self.updates.view(), **self.config_view(), "session": s.status() if s else None, "terms": s.terms.public() if s else None,
                                 "cues": [c.public() for c in s.cues.values()] if s else []})
             if s:
                 await ws.send_json(s.remarks())
@@ -527,6 +551,7 @@ class App:
             web.post("/api/seek", self.seek), web.post("/api/align", self.align), web.post("/api/retranslate", self.retranslate), web.get("/api/models", self.models),
             web.post("/api/test", self.test), web.post("/api/speed", self.speed), web.post("/api/prepare-model", self.prepare_model),
             web.post("/api/knowledge", self.show_knowledge), web.get("/api/knowledge", self.ask_for_knowledge), web.get("/api/making", self.making), web.get("/api/find", self.finding), web.post("/api/find", self.find), web.post("/api/terms", self.study), web.post("/api/log", self.export_log),
+            web.post("/api/update", self.software_update),
             web.get("/api/parsers", self.show_parsers), web.post("/api/parsers", self.update_parsers), web.post("/api/restart", self.restart),
             web.get("/api/cli", self.command_lines), web.post("/api/cli", self.set_up_command_line),
             web.get(r"/hls/{sid}/{name:.+}", self.hls), web.get("/file/{token}/{name}", self.file),

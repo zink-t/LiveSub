@@ -9,6 +9,9 @@ __pycache__/
 .coverage
 
 # Local credentials and runtime data
+/data/
+/.livesub-stage-*/
+/.livesub-backup-*/
 .env
 .env.*
 !.env.example

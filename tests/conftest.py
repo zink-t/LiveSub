@@ -23,6 +23,10 @@ def as_shipped(monkeypatch):
 @pytest.fixture(autouse=True)
 def nothing_of_the_viewer(monkeypatch, tmp_path):
     """A test must never find the keys of whoever runs it, nor leave anything in their folder, nor depend on what stands in the files about topics or on the languages of Windows."""
+    async def no_release():
+        return None
+
+    monkeypatch.setattr("livesub.updates.latest", no_release)
     monkeypatch.setattr(config, "environment", dict)
     monkeypatch.setattr(knowledge, "FOLDER", tmp_path / "knowledge")
     monkeypatch.setattr(kana, "words", lambda text: ())

@@ -23,6 +23,9 @@ svg { width: 20px; height: 20px; display: block; }
 h1, h2, h3, p, ul { margin: 0; padding: 0; }
 
 /* top bar */
+.upgrade { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 14px; padding: 7px 12px; background: #292619; border-bottom: 1px solid #544a27; font-size: 13px; }
+.upgrade .btn { padding: 3px 12px; }
+.upgrade .link { color: var(--text); }
 .bar { display: flex; gap: 10px; align-items: center; padding: 9px 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
 .open { flex: 1; display: flex; min-width: 0; }
 .open input { flex: 1; min-width: 0; border-radius: var(--r) 0 0 var(--r); border-right: 0; }
