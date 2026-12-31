@@ -420,3 +420,22 @@ def test_no_consent(tmp_path, protected):
     setup.write_text(SETUP.read_text("utf-8-sig").replace("$i.Verb = 'runas'", "$i.Arguments = '/c exit'"), "utf-8-sig")  # it changes nothing
     code, text = run(tmp_path / "home", folder / "LiveSub", args=("-Report",), setup=setup)
     assert code == 1 and "::error 目录仍无写入权限" in text and not list(folder.iterdir())
+
+
+def test_edge_and_chrome_share_host(computer, chinese):
+    import winreg
+    home, target, key, _, _, again = computer
+    edge = f"Software\\LiveSubTest{uuid.uuid4().hex[:8]}"
+    try:
+        code, text = again(target, "-EdgeHosts", f"HKCU:\\{edge}")
+        assert code == 0, text
+        assert registered(edge) == registered(key)
+        code, text = run(home, target, chinese, args=("-Check", "-Report", "-EdgeHosts", f"HKCU:\\{edge}"),
+                         hosts=f"HKCU:\\{edge}Missing")
+        assert code == 0 and json.loads(text.split("::check ")[1])["before"] == str(target), text
+    finally:
+        try:
+            winreg.DeleteKey(winreg.HKEY_CURRENT_USER, edge + "\\com.livesub.host")
+            winreg.DeleteKey(winreg.HKEY_CURRENT_USER, edge)
+        except OSError:
+            pass

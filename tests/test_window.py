@@ -91,3 +91,24 @@ Show-First paste; $out.paste = $ui.First.Text
     assert out["back"] == "Choose" and out["wrong"] == "place"
     assert out["then"] == out["still"] == "Drag" and out["top"] and out["seen"] == "End" and "已在 Chrome 中打开" in out["text"] and not out["topAfter"]
     assert "chrome://extensions" in out["paste"] and (tmp_path / "install.log").exists()
+
+
+@windows
+def test_edge_only_and_browser_choice():
+    out = ask(r"""
+$edge = [pscustomobject]@{ python = 'C:\p.exe'; version = '3.12.3'; gpu = ''; chrome = ''; edge = 'C:\msedge.exe'; preferEdge = $false; before = ''; own = $false; data = ''; japanese = $true }
+Show-Facts $edge
+$out.only = $browserExe; $out.can = $ui.Install.IsEnabled
+$out.message = ($ui.Found.Children | ForEach-Object { $_.Children | Where-Object { $_ -is [Windows.Controls.TextBlock] } | ForEach-Object Text }) -join ' '
+$edge.chrome = 'C:\chrome.exe'
+Show-Facts $edge; $out.chrome = $browserExe
+$edge.preferEdge = $true
+Show-Facts $edge; $out.preferred = $browserExe
+$edgeChoice.IsChecked = $false; Select-Browser; $out.switched = $browserExe
+$edgeChoice.IsChecked = $true; $script:target = 'D:\LiveSub'; Show-Drag; Show-First paste
+$out.title = $ui.DragTitle.Text; $out.address = $ui.First.Text; $out.folder = $ui.Second.Text
+""")
+    assert out["only"] == out["preferred"] == r"C:\msedge.exe" and out["can"]
+    assert "Microsoft Edge" in out["message"] and "Chrome" not in out["message"]
+    assert out["switched"] == out["chrome"] == r"C:\chrome.exe"
+    assert "Edge" in out["title"] and "edge://extensions" in out["address"] and r"D:\LiveSub\extension" in out["folder"]

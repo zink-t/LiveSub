@@ -428,7 +428,7 @@ def resolve(url: str, quality: str = "best", title: str = "", media: list[dict] 
         item = sniffed[0]
         return _titled(_direct(item["url"], sent(item, url), title, str(item.get("form") or ""), mine), title)
     if any(CLOSED.search(e) for e in errors) and not signin.of(mine, url):
-        hint = "该视频可能需要登录观看，请先在 Chrome 登录并正常播放后再点击 LiveSub 图标。\n"
+        hint = "该视频可能需要登录观看，请先在当前浏览器登录并正常播放后再点击 LiveSub 图标。\n"
     else:
         hint = "请先在网页中开始播放视频，再点击 LiveSub 图标。\n"
     unread = ResolveError(f"无法解析当前页面的视频流。{hint}\n" + "\n".join(errors))

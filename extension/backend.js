@@ -2,7 +2,8 @@
 // us through native messaging; it ends by itself once no player page is left.
 
 const HOST = 'com.livesub.host';
-export const VERSION = '3.9.11';   // of the backend these pages belong to
+export const VERSION = '3.9.12';   // of the backend these pages belong to
+export const extensionsPage = /\bEdg\//.test(navigator.userAgent) ? 'edge://extensions' : 'chrome://extensions';
 let base = '';
 
 async function answers(port) {

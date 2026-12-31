@@ -1,4 +1,4 @@
-import { VERSION, api, socket, start } from './backend.js';
+import { VERSION, extensionsPage, api, socket, start } from './backend.js';
 import './pick.js';
 import { Software } from './software.js';
 import { Danmaku } from './danmaku.js';
@@ -225,7 +225,7 @@ history.replaceState(null, '', location.pathname);   // reloading should continu
 async function loadAnew() {
   if (chrome.runtime.getManifest().version === VERSION) return false;
   const { renewal } = await chrome.storage.local.get('renewal');
-  if (renewal?.to === VERSION) { toast('LiveSub 更新尚未生效，请在 chrome://extensions 中刷新扩展'); return false; }
+  if (renewal?.to === VERSION) { toast('LiveSub 更新尚未生效，请在 ' + extensionsPage + ' 中刷新扩展'); return false; }
   await chrome.storage.local.set({ renewal: { to: VERSION, open: true, tab: wanted } });
   chrome.runtime.reload();
   return true;

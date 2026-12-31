@@ -101,12 +101,37 @@ function Add-Fact([string]$Mark, [string]$Text, [string]$Link = '', [string]$Url
     [void]$ui.Found.Children.Add($row)
 }
 
+function Select-Browser {
+    $edge = $facts.edge -and (-not $facts.chrome -or $script:edgeChoice.IsChecked)
+    $script:browserName = if ($edge) { 'Edge' } else { 'Chrome' }
+    $script:browserExe = if ($edge) { $facts.edge } else { $facts.chrome }
+    $script:extensionsPage = if ($edge) { 'edge://extensions' } else { 'chrome://extensions' }
+}
+
 function Show-Facts($f) {
     $script:facts = $f
     $ui.Found.Children.Clear()
     if ($f.python) { Add-Fact ok "Python $($f.version)" }
     else { Add-Fact get '未检测到 Python，安装时将自动下载（约 15 MB）。' }
-    if ($f.chrome) { Add-Fact ok 'Chrome 浏览器' } else { Add-Fact no '未检测到 Chrome，请先安装 Chrome 浏览器。' '打开下载页' 'https://www.google.cn/chrome/' }
+    if ($f.chrome -and $f.edge) {
+        $row = New-Object Windows.Controls.StackPanel
+        $row.Orientation = 'Horizontal'; $row.Margin = '0,4,0,4'
+        $label = New-Object Windows.Controls.TextBlock
+        $label.Text = '加载扩展到'; $label.FontSize = 13
+        [void]$row.Children.Add($label)
+        foreach ($title in 'Google Chrome', 'Microsoft Edge') {
+            $choice = New-Object Windows.Controls.RadioButton
+            $choice.Content = $title; $choice.Foreground = $window.Foreground
+            $choice.Margin = '16,0,0,0'; $choice.VerticalAlignment = 'Center'
+            $choice.IsChecked = ($title -eq 'Microsoft Edge') -eq [bool]$f.preferEdge
+            if ($title -eq 'Microsoft Edge') { $script:edgeChoice = $choice }
+            [void]$row.Children.Add($choice)
+        }
+        [void]$ui.Found.Children.Add($row)
+    } elseif ($f.edge) { Add-Fact ok 'Microsoft Edge 浏览器' }
+    elseif ($f.chrome) { Add-Fact ok 'Google Chrome 浏览器' }
+    else { Add-Fact no '未检测到浏览器，请安装 Microsoft Edge 或 Google Chrome。' }
+    Select-Browser
     if ($f.gpu) { Add-Fact ok "检测到 $($f.gpu)，支持本地识别与翻译" }
     else { Add-Fact none '未检测到 NVIDIA 显卡，语音识别将使用在线服务' }
 
@@ -134,7 +159,7 @@ function Test-Open([string]$Folder) {
         $me = [Security.Principal.WindowsIdentity]::GetCurrent()
         $who = @($me.User.Value) + @($me.Groups | ForEach-Object Value)
         $may = $false
-        foreach ($r in (Get-Acl -LiteralPath $Folder).GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier])) {
+        foreach ($r in [IO.Directory]::GetAccessControl($Folder).GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier])) {
             if ($who -notcontains $r.IdentityReference.Value -or ($r.PropagationFlags -band [Security.AccessControl.PropagationFlags]::InheritOnly)) { continue }
             if ([int]$r.FileSystemRights -band 0x50000004) { if ("$($r.AccessControlType)" -eq 'Deny') { return $false }; $may = $true }  # all, write, or making folders
         }
@@ -209,7 +234,7 @@ function Get-Place([string]$Chosen) {
 
 # ---------------------------------------------------------------- 2: working
 
-$names = '复制程序文件', '准备 Python', '下载组件', '注册 Chrome 宿主'
+$names = '复制程序文件', '准备 Python', '下载组件', '注册浏览器宿主'
 
 function Show-Steps {
     $ui.Steps.Children.Clear()
@@ -282,13 +307,19 @@ function Complete-Install([int]$Code, [string]$Errors) {
 # ---------------------------------------------------------------- 3: into Chrome
 
 function Show-Drag {
+    Select-Browser
+    $ui.DragTitle.Text = "最后一步：加载 $browserName 扩展"
     if ($renew) {
-        $ui.DragTitle.Text = '最后一步：在 Chrome 中刷新扩展'
-        $ui.Second.Text = '若列表中未显示 LiveSub，请打开右上角“开发者模式”，并将左侧 extension 文件夹拖入页面。'
+        $ui.DragTitle.Text = "最后一步：在 $browserName 中刷新扩展"
+        $ui.Second.Text = '若列表中没有 LiveSub，请启用开发者模式，选择“加载解压缩的扩展”并选中 extension 文件夹。'
         $ui.DragNote.Text = ''
         $ui.Picture.Visibility = 'Collapsed'
     } elseif ($facts.before) { $ui.DragNote.Text = '拖入后将自动覆盖旧版本，原有配置不受影响。' }
     else { $ui.DragNote.Text = '加载完成后将自动打开首次引导。' }
+    if ($browserName -eq 'Edge' -and -not $renew) {
+        $ui.Picture.Visibility = 'Collapsed'
+        $ui.Second.Text = "点击「加载解压缩的扩展」，选择 $target\extension 文件夹。"
+    }
     Show-First ok
     $area = [Windows.SystemParameters]::WorkArea
     $window.WindowState = 'Normal'
@@ -314,11 +345,12 @@ function Show-Drag {
 }
 
 function Show-First([string]$How) {
-    $do = if ($renew) { '点击 LiveSub 卡片上的刷新按钮。' } else { '开启右上角“开发者模式”（已开启可跳过）。' }
+    $do = if ($renew) { '点击 LiveSub 卡片上的刷新按钮。' } else { '开启“开发者模式”（已开启可跳过）。' }
+    if ($browserName -eq 'Edge') { $do = $do.Replace('开发者模式', '开发人员模式') }
     $ui.First.Text = switch ($How) {
         'ok' { "在右侧扩展程序页面中，$do" }
-        'paste' { "在 Chrome 地址栏粘贴已复制的 chrome://extensions 并回车，$do" }
-        default { "安装 Chrome 后，在地址栏打开 chrome://extensions，$do" }
+        'paste' { "在 $browserName 地址栏粘贴已复制的 $extensionsPage 并回车，$do" }
+        default { "安装 Edge 或 Chrome 后，打开对应浏览器的扩展管理页，$do" }
     }
 }
 
@@ -326,7 +358,7 @@ function Open-Both {
     $ui.Again.IsEnabled = $false
     $source = [Windows.PresentationSource]::FromVisual($window)
     $scale = if ($source) { $source.CompositionTarget.TransformToDevice.M22 } else { 1 }
-    Start-Script "$PSScriptRoot\open.ps1" @('-Folder', $target, '-Chrome', $facts.chrome, '-Below', [string][int](($window.Height + 16) * $scale)) {
+    Start-Script "$PSScriptRoot\open.ps1" @('-Folder', $target, '-Browser', $browserExe, '-Below', [string][int](($window.Height + 16) * $scale)) {
         param($kind, $text) if ($kind -eq 'page') { Show-First $text }
     } { $ui.Again.IsEnabled = $true; [void]$window.Activate() }
 }
@@ -339,8 +371,8 @@ function Show-End([bool]$Seen) {
     $area = [Windows.SystemParameters]::WorkArea
     $window.Left = $area.Left + ($area.Width - $window.Width) / 2; $window.Top = $area.Top + ($area.Height - $window.Height) / 2
     $use = '在直播或视频页面点击工具栏 LiveSub 图标即可使用（若未显示，可在右上角扩展菜单中将其固定）。'
-    $ui.EndText.Text = if ($renew -or $facts.before) { $use } elseif ($Seen) { "已在 Chrome 中打开首次引导。`n$use" } else { "若首次引导未自动打开，请点击工具栏 LiveSub 图标。`n$use" }
-    $ui.EndPlace.Text = "程序位于 $target，Chrome 需持续读取此目录，请勿删除或移动。$(if ($target -ne $root) { '临时解压的安装包文件现可删除。' })"
+    $ui.EndText.Text = if ($renew -or $facts.before) { $use } elseif ($Seen) { "已在 $browserName 中打开首次引导。`n$use" } else { "若首次引导未自动打开，请点击工具栏 LiveSub 图标。`n$use" }
+    $ui.EndPlace.Text = "程序位于 $target，浏览器需持续读取此目录，请勿删除或移动。$(if ($target -ne $root) { '临时解压的安装包文件现可删除。' })"
     $ui.Caption1.Text = 'LiveSub'
     Show-Page End
 }

@@ -182,7 +182,7 @@ export class Files {
     const { name, kind } = this.saved[st.sid] ?? {};
     this.share = done || failed ? null : Math.floor(share * 100);
     this.$('jobText').textContent = failed ? '导出已中断' : !done ? `正在导出字幕：${this.share}%` : n ? `已导出 ${name}` : '未检测到有效语音';
-    this.$('jobNote').textContent = failed ? `${st.note}${n ? `\n已完成 ${n} 句。` : ''}` : done ? (n ? `共 ${n} 句，已保存至 Chrome 下载目录；与视频同目录放置即可自动加载。` : '')
+    this.$('jobNote').textContent = failed ? `${st.note}${n ? `\n已完成 ${n} 句。` : ''}` : done ? (n ? `共 ${n} 句，已保存至 浏览器下载目录；与视频同目录放置即可自动加载。` : '')
       : [detail || n && `已完成 ${n} 句`, left && `预计剩余${about(left)}`].filter(Boolean).join('，');
     this.$('jobBar').style.width = `${share * 100}%`;
     this.$('jobBar').parentElement.hidden = done || failed;

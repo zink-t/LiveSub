@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "LiveSub 直播字幕",
-  "version": "3.9.11",
+  "version": "3.9.12",
   "description": "直播与视频实时中文字幕",
   "minimum_chrome_version": "116",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAp/cG1vp9XGSrX8RDPC2B/gVMa6/9ykFLbw2ka8VNFS+puavysS8yyRtOLot6wQxa4PN4GH4BLCWK1F4T7TMDUBqmZC5ryrF4qwMe+fsY8mDHUvYVOxWQVTu2XCsYjE/ib1+XUeXuQUaKqNyMb0Ih1IdEhtsjXeIFDxrTQ//Dsg/PkRhmvJVcqy68cDJsp49N0jC5+9jlHlKXDs2AyVeD9sXqOxChjrW4qtsQEFPtNMRAYqAS5V3k8KhnOzLRFs7UcS6MuRwNmtSC0xWqfbimOXefnxJcKD95LmF5cDXnBt3MfLIh81YIWe5KRkCNAgfRFGcJZznZlGCc/P6bDKvaDwIDAQAB",

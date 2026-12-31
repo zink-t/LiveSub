@@ -11,6 +11,7 @@ param(
     [long]$Owner = 0,  # the window that Windows' question about rights belongs to: it stays behind the others without one
     [string]$Japanese = 'Windows.Globalization.JapanesePhoneticAnalyzer',  # what tells how kanji are read
     [string]$Hosts = 'HKCU:\Software\Google\Chrome\NativeMessagingHosts',
+    [string]$EdgeHosts = '',
     # The Python for computers that have none: the Python Software Foundation's own package, which runs from any folder.
     # Three places have the same file; the last two are in China. Only exactly this file is used, wherever it comes from.
     [string]$From = 'https://api.nuget.org/v3-flatcontainer/python/3.12.10/python.3.12.10.nupkg https://nuget.azure.cn/v3-flatcontainer/python/3.12.10/python.3.12.10.nupkg https://repo.huaweicloud.com/artifactory/api/nuget/v3/nuget-remote/python/3.12.10/python.3.12.10.nupkg',
@@ -20,6 +21,12 @@ $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 $utf8 = New-Object System.Text.UTF8Encoding $false
 $name = 'com.livesub.host'
+# A custom -Hosts path isolates tests and custom installs from the browser keys.
+if (-not $PSBoundParameters.ContainsKey('Hosts') -and -not $EdgeHosts) {
+    $EdgeHosts = 'HKCU:\Software\Microsoft\Edge\NativeMessagingHosts'
+}
+$registries = @($Hosts)
+if ($EdgeHosts -and $EdgeHosts -ne $Hosts) { $registries += $EdgeHosts }
 $source = $PSScriptRoot
 $old_ = Join-Path $env:USERPROFILE '.livesub'  # where versions before 3.1 kept everything
 $program = 'extension', 'livesub', 'installer', 'knowledge', 'install.bat', 'setup.ps1', 'requirements*.txt', 'README.md', '技术文档.md', '测试结果-*.md'
@@ -56,12 +63,13 @@ function Find-Python {
     return ''
 }
 
-function Find-Chrome {
+function Find-Browser([string]$Exe, [string]$Vendor) {
     foreach ($k in 'HKCU:', 'HKLM:') {
-        $p = (Get-ItemProperty "$k\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe" -ErrorAction SilentlyContinue).'(default)'
+        $p = (Get-ItemProperty "$k\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\$Exe" -ErrorAction SilentlyContinue).'(default)'
         if ($p -and (Test-Path -LiteralPath $p.Trim('"'))) { return $p.Trim('"') }
     }
-    foreach ($p in "$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe", "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe") {
+    foreach ($base in $env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:LOCALAPPDATA) {
+        $p = "$base\$Vendor\Application\$Exe"
         if (Test-Path -LiteralPath $p) { return $p }
     }
     return ''
@@ -76,12 +84,13 @@ function Test-Japanese {
 }
 
 function Get-Installed {
-    # The folder that Chrome starts LiveSub from at present, if there is one.
-    try {
-        $file = (Get-Item -LiteralPath "$Hosts\$name" -ErrorAction Stop).GetValue('')
+    foreach ($registry in $registries) {
+      try {
+        $file = (Get-Item -LiteralPath "$registry\$name" -ErrorAction Stop).GetValue('')
         $bat = ([IO.File]::ReadAllText($file) | ConvertFrom-Json).path
         if (Test-Path -LiteralPath $bat) { return Split-Path (Split-Path $bat) }
-    } catch { }
+      } catch { }
+    }
     return ''
 }
 
@@ -130,7 +139,14 @@ function Open-Folder {
     try { [Diagnostics.Process]::Start($i).WaitForExit(); return $true } catch { return $false }
 }
 
-function Get-Hash_([string]$File) { (Get-FileHash -LiteralPath $File -Algorithm SHA256).Hash }
+function Get-Hash_([string]$File, [switch]$Long) {
+    $algorithm = if ($Long) { [Security.Cryptography.SHA512]::Create() } else { [Security.Cryptography.SHA256]::Create() }
+    try {
+        $stream = [IO.File]::OpenRead($File)
+        try { return [BitConverter]::ToString($algorithm.ComputeHash($stream)).Replace('-', '') }
+        finally { $stream.Dispose() }
+    } finally { $algorithm.Dispose() }
+}
 
 function Move-Old([string]$From, [string]$To) {
     # Until version 3.9.5 two folders had Chinese names.
@@ -262,7 +278,7 @@ function Install-Python {
     foreach ($url in $From -split ' ') {
         try {
             Get-File $url $zip
-            $why = if ((Get-FileHash -LiteralPath $zip -Algorithm SHA512).Hash -eq $Sum) { '' } else { '下载文件校验失败。' }
+            $why = if ((Get-Hash_ $zip -Long) -eq $Sum) { '' } else { '下载文件校验失败。' }
         } catch { $e = $_.Exception; while ($e.InnerException) { $e = $e.InnerException }; $why = $e.Message }
         if (-not $why) { break }
         Say log "${url}: $why"
@@ -297,7 +313,10 @@ try {
         if (-not $python -and $before) { $python = Test-Python "$(Get-Data $before)\python\python.exe" }
         Say check ([ordered]@{
             python = $python; version = $(if ($python) { [string](& $python -X utf8 -c 'import sys; print(sys.version.split()[0])') })
-            gpu = $gpu; chrome = Find-Chrome; japanese = Test-Japanese
+            gpu = $gpu; japanese = Test-Japanese
+            chrome = Find-Browser 'chrome.exe' 'Google\Chrome'
+            edge = Find-Browser 'msedge.exe' 'Microsoft\Edge'
+            preferEdge = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice' -ErrorAction SilentlyContinue).ProgId -like 'MSEdge*'
             before = $before; own = [bool]($before -and (Test-Path -LiteralPath "$before\data")); data = $(if ((Get-Data 'C:\none') -eq $old_) { $old_ } else { '' })
         } | ConvertTo-Json -Compress)
         exit 0
@@ -385,8 +404,10 @@ try {
         allowed_origins = @("chrome-extension://$id/")
     } | ConvertTo-Json
     [IO.File]::WriteAllText($manifest, $text, $utf8)
-    New-Item -Path "$Hosts\$name" -Force | Out-Null
-    Set-Item -Path "$Hosts\$name" -Value $manifest
+    foreach ($registry in $registries) {
+        New-Item -Path "$registry\$name" -Force | Out-Null
+        Set-Item -Path "$registry\$name" -Value $manifest
+    }
 
     Say done "$Target|$data"
     if (-not $Report) { Write-Host ''; Write-Host '安装完成。' -ForegroundColor Green }

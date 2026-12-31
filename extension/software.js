@@ -1,4 +1,4 @@
-import { VERSION, api } from './backend.js';
+import { VERSION, extensionsPage, api } from './backend.js';
 import { h } from './panel.js';
 
 export class Software {
@@ -41,7 +41,7 @@ export class Software {
           await chrome.storage.local.set({ renewal: { to: latest, open: true, tab: null } });
           chrome.runtime.reload();
         } catch {
-          this.$('upgradeNote').textContent = '已更新，请在 chrome://extensions 刷新 LiveSub。';
+          this.$('upgradeNote').textContent = '已更新，请在 ' + extensionsPage + ' 刷新 LiveSub。';
         }
       }, 1100);
     }

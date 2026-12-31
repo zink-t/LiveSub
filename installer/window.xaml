@@ -76,7 +76,7 @@
       </DockPanel>
       <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
         <StackPanel Margin="0,0,18,0">
-          <TextBlock x:Name="DragTitle" FontSize="18" FontWeight="Bold" Text="最后一步：加载 Chrome 扩展"/>
+          <TextBlock x:Name="DragTitle" FontSize="18" FontWeight="Bold" Text="最后一步：加载浏览器扩展"/>
           <DockPanel Margin="0,13,0,0"><Border Width="22" Height="22" CornerRadius="11" Background="{StaticResource Sub}" VerticalAlignment="Top" Margin="0,0,10,0"><TextBlock Text="1" Foreground="#1B1707" FontWeight="Bold" FontSize="12.5" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
             <TextBlock x:Name="First" LineHeight="21"/></DockPanel>
           <DockPanel Margin="0,9,0,0"><Border Width="22" Height="22" CornerRadius="11" Background="{StaticResource Sub}" VerticalAlignment="Top" Margin="0,0,10,0"><TextBlock Text="2" Foreground="#1B1707" FontWeight="Bold" FontSize="12.5" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
