@@ -412,7 +412,7 @@ const again = () => ({ ...(last ?? { url: player.status.url, title: player.statu
 /** Opens a page, a stream or a file. With `save` it is not played, but gets all its subtitles at once, for an SRT.
  *  With `keep` those that it has already stay, even if they were made with another engine. `tabId` is the tab that it was just taken
  *  from, `from` the one that it came from some time. With `there` it goes on playing in that one, with the subtitles laid over it. */
-async function open({ url = '', title = '', media = [], page = null, file = null, tabId, from = tabId, there = true, at = 0, save = false, keep = false }, quality) {
+async function open({ url = '', title = '', media = [], page = null, file = null, tabId, from = tabId, there = true, at = 0, save = false, keep = false, knowledge }, quality) {
   $('url').value = url;
   if (app.view.parsers?.stale && !file && await restart([arguments[0], quality]).catch(() => false)) return;   // it still works with the old ones
   if (Number.isInteger(tabId)) page = await ask('page', tabId);
@@ -421,7 +421,7 @@ async function open({ url = '', title = '', media = [], page = null, file = null
   last = { url, title, media, page, file, from, there };
   if (!aside || onPage.tab !== from || !onPage.port) onPage.leave();   // or else the page that went before would still count as lost
   try {
-    await api('POST', '/api/open', { url, title, media, page, file, caps, quality, at, export: save, keep, aside, cookies: file ? [] : await signIn(url, media) });
+    await api('POST', '/api/open', { url, title, media, page, file, caps, quality, at, export: save, keep, aside, knowledge, cookies: file ? [] : await signIn(url, media) });
     if (aside) await beside(from, tabId !== from || rests?.tab === from, at);   // one that was paused for the player goes on
     else if (Number.isInteger(tabId) && await ask('pause', tabId)) { rests = { tab: tabId, since: Date.now() }; toast('已暂停原网页视频'); }
   } catch (e) { if (Number.isInteger(tabId)) comeUp(); toast(e.message); }

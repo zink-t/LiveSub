@@ -127,6 +127,7 @@ export class Files {
     if (job) { this.app.toast(`${this.fetched(job)}暂无法导出`); return; }
     const model = p => p === 'plamo' ? '' : `（${p === 'local' ? asr.local_model : p === pen ? cfg.translate.models[p] : asr.models[p]}）`;
     const ear = `${NAMES[asr.provider]}（${asr.provider === 'local' ? asr.local_model : asr.models[asr.provider]}）`;
+    const file = hold(f), books = await this.books(file);
     const row = (name, ...value) => [h('dt', {}, name), h('dd', {}, ...value)];
     const ok = await this.question('导出 SRT 字幕', [
       h('p', { class: 'which' }, f.name),
@@ -135,10 +136,25 @@ export class Files {
         row(pen === 'along' ? '识别与翻译' : '识别', ear),
         pen === 'along' || pen === 'none' ? [] : row('翻译', NAMES[pen].replace('（免费离线）', '') + model(pen)),
         cfg.songs === 'heard' ? [] : row('歌曲', { quiet: '不出字幕', lyrics: '自动匹配歌词' }[cfg.songs]),
+        books && row('知识库', books),
         row('花费', rate(cfg, gpu, true).cost.text.replace('每小时 ', `每小时视频${careful(cfg) && asr.careful === 'hard' ? '最多' : ''}约 `))),
       h('p', { class: 'note' }, '如需更换引擎，请取消后在右侧“引擎”页调整。'),
     ], [['', '取消'], ['go', '开始导出']]);
-    if (ok && await this.leave()) await this.open({ file: hold(f), save: true });
+    if (ok && await this.leave()) await this.open({ file, save: true, knowledge: books?.value || undefined });
+  }
+
+  /** The knowledge files to choose from, with the one on top that would be used without a word. Its value is empty where one is to be written. */
+  async books(file) {
+    const { cfg, view, api } = this.app;
+    if (!view.topics.length) return null;
+    const c = await api('POST', '/api/choice', file).catch(() => null);
+    if (!c) return null;
+    const first = c.by ? c.name : c.likely, writes = !c.by && !c.sure && cfg.make_knowledge && cfg.knowledge === 'auto';
+    const names = view.topics.map(t => t.name).sort((a, b) => (b === first) - (a === first));
+    const list = h('select', { 'aria-label': '知识库' }, [...writes ? [['', '自动生成']] : [],
+      ...names.map(n => [n, c.by || n !== first ? n : `${n}（${c.sure ? '名称匹配' : '可能匹配'}）`]), ['off', '不使用']].map(([v, text]) => h('option', { value: v }, text)));
+    list.value = c.by ? c.name || 'off' : c.sure ? c.likely : writes ? '' : 'off';
+    return list;
   }
 
   // ------------------------------------------------------------ saving

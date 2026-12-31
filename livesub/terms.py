@@ -21,7 +21,7 @@ import time
 
 import aiohttp
 
-from . import knowledge, lookup, offline, prompts
+from . import about, knowledge, lookup, offline, prompts
 from .choice import NONE, Choices
 from .api import EngineError, Usage, extract_json
 from .chat import chat, table
@@ -117,6 +117,11 @@ class Terms:
             raise EngineError("这份知识库已经不在了")
         self.choices.pages[self.address] = name
         self.choices.keep(self._from(), name, not keep)
+
+    def ahead(self, address: str, title: str) -> dict:
+        """The same as choice() for a file that is not open yet. There is nothing to go by but its name."""
+        self.address, self.title, self.page, self.known = address, title, about.complete("", 标题=title), True
+        return self.choice()
 
     def put_away(self) -> None:
         """The question stays without an answer. Another time it is asked again."""

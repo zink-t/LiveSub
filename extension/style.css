@@ -182,7 +182,7 @@ details[open] summary { margin-bottom: 8px; }
 .setup-model { margin-bottom: 14px; }
 .setup-model .note { margin-bottom: 6px; }
 .setup-model .meter { width: 100%; margin-bottom: 6px; }
-.setup-sum { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; margin: 6px 0 14px; }
+.setup-sum { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; align-items: baseline; margin: 6px 0 14px; }
 .setup-sum dt { color: var(--muted); }
 .setup-sum dd { margin: 0; }
 .setup-sum .link { margin-left: 10px; }

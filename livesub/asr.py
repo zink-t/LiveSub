@@ -378,8 +378,12 @@ class LocalWhisper:
                 if left is not None and left < 1.35 * (Path(path) / "model.bin").stat().st_size / 2 ** 20 + SPARED:
                     log.warning("%d MB of the graphics card are left for Whisper, loading it in half the space", left)
                     self.tight = True
+                able = ctranslate2.get_supported_compute_types("cuda")
+                if "float16" not in able:  # cards before the RTX 20 series
+                    self.tight = True
                 try:
-                    model = WhisperModel(path, device="cuda", compute_type="int8_float16" if self.tight else "float16")
+                    model = WhisperModel(path, device="cuda", compute_type="float16" if not self.tight else "int8_float16" if "int8_float16" in able else "int8_float32")
+                    log.info("Whisper is on the graphics card, in %s", model.model.compute_type)
                     model.transcribe(np.zeros(RATE, np.float32), language="en")  # surfaces missing DLLs now
                     self.device = "GPU"
                 except Exception as e:  # noqa: BLE001

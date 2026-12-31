@@ -175,3 +175,27 @@ def test_the_box_is_only_ticked_for_a_channel_that_was_kept(tmp_path):
     assert not t.choice()["kept"] and programme(cfg, choices, "雑談 3").choice()["ask"]
     page = (Path(__file__).parents[1] / "extension/pick.js").read_text("utf-8")
     assert "c.every" not in page and page.count("choice.kept") == 1 and "this.keep = c.kept" in page
+
+
+def test_what_an_export_would_use_is_known_before_it_begins(tmp_path, monkeypatch):
+    monkeypatch.setattr(server, "clean_cache", lambda: None)
+    monkeypatch.setattr(server, "Config", lambda: Config(tmp_path / "config.json"))
+
+    async def play():
+        app = App()
+        async with TestClient(TestServer(app.build())) as c:
+            async def ask(name):
+                r = await (await c.post("/api/choice", json={"id": name, "name": name, "size": 9})).json()
+                return r["by"], r["name"] or r["likely"], r["sure"]
+
+            assert await ask("星組 1.mp4") == ("", "星组", True)
+            assert await ask("20261230_1.mp4") == ("", "", False)
+            app.choices.pages["20261230_1.mp4"] = "月组"
+            assert await ask("20261230_1.mp4") == ("you", "月组", False), "it was chosen while this was watched"
+            await c.post("/api/config", json={"knowledge": "月组"})
+            assert await ask("星組 1.mp4") == ("fixed", "月组", False)
+            await c.post("/api/config", json={"knowledge": "off"})
+            assert await ask("星組 1.mp4") == ("fixed", "", False)
+            assert app.session is None
+
+    asyncio.run(play())

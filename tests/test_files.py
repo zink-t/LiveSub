@@ -1,5 +1,6 @@
 """Videos on the viewer's computer: read through the page, played like others, or given all their subtitles at once."""
 import asyncio
+import json
 import struct
 import subprocess
 import time
@@ -9,7 +10,7 @@ import pytest
 from aiohttp import WSMsgType
 from aiohttp.test_utils import TestClient, TestServer
 
-from livesub import ffmpeg, files, session
+from livesub import ffmpeg, files, knowledge, session
 from livesub.api import EngineError
 from livesub.asr import Line, Recognizer
 from livesub.config import Config
@@ -163,6 +164,29 @@ def test_an_export_goes_on_after_the_quota_was_used_up_even_with_another_engine(
         await page.open(export=True)  # chosen anew, to be made by another engine
         await until(lambda: page.done and page.status["complete"])
         assert len(engines.heard) == 2 * n
+
+    play(steps)
+
+
+def test_an_export_uses_the_knowledge_file_that_was_chosen_for_it(play):
+    knowledge.FOLDER.mkdir()
+    (knowledge.FOLDER / "a.json").write_text(json.dumps({"name": "星组", "match": ["星組"], "entries": [{"kind": "用语", "ja": "星", "zh": "星"}]}, ensure_ascii=False), "utf-8")
+
+    async def steps(app, page, engines):
+        await page.open(export=True)
+        await until(lambda: page.done)
+        assert app.session.terms.topic is None, "the name says nothing about it"
+        n = len(engines.heard)
+        await page.open(export=True, knowledge="off")
+        await until(lambda: page.done)
+        assert len(engines.heard) == n, "it was made without one already"
+        await page.open(export=True, knowledge="星组")
+        await until(lambda: page.done)
+        assert app.session.terms.topic.name == "星组" and len(engines.heard) == 2 * n, "all of it is made anew"
+        await page.open(at=0)
+        assert app.session.terms.choice()["name"] == "星组" and page.status["complete"], "it stays when the file is played"
+        async with page.http.post("/api/open", json={"file": page.file, "caps": {}, "knowledge": "没有这份"}) as r:
+            assert r.status == 400 and app.session, "what is open stays"
 
     play(steps)
 

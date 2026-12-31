@@ -368,10 +368,8 @@ class Session:
         return bool(self.duration and not self.missed and self.covered and self.covered[0][0] <= 0 and self.covered[0][1] >= self.duration - 1.5)
 
     def _own(self) -> Source:
-        """The file of the viewer. A name such as 20261230_1 says nothing about what it is."""
-        name = self.file.stem
-        return Source(title=name, name=name if re.search(r"[^\W\d_]{2}", re.sub(r"^(?:IMG|VID|MVI?|DSC|PXL|REC|video|录屏|录制)(?![a-z])", "", name, flags=re.I)) else "",
-                      is_live=False, via="file", urls=[self.file.url])
+        """The file of the viewer."""
+        return Source(title=self.file.stem, name=self.file.title, is_live=False, via="file", urls=[self.file.url])
 
     def _kill(self) -> None:
         if self.proc and self.proc.poll() is None:

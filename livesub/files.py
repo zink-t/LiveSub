@@ -41,6 +41,12 @@ class LocalFile:
         return re.sub(r"\.\w{1,5}$", "", self.name) or self.name
 
     @property
+    def title(self) -> str:
+        """The name if somebody chose it. One such as 20261230_1 says nothing about what it is."""
+        name = self.stem
+        return name if re.search(r"[^\W\d_]{2}", re.sub(r"^(?:IMG|VID|MVI?|DSC|PXL|REC|video|录屏|录制)(?![a-z])", "", name, flags=re.I)) else ""
+
+    @property
     def url(self) -> str:
         """Where the server hands it out. The ending helps ffmpeg with a few old formats."""
         ending = re.search(r"\.\w{1,5}$", self.name, re.A)

@@ -22,7 +22,7 @@ from .api import EngineError, Usage, extract_json
 from .asr import LOCAL, LOCAL_MODELS, SPARE, Recognizer, add_msvc_dlls
 from .lyrics import Lyrics
 from .making import Maker
-from .choice import Choices
+from .choice import NONE, Choices
 from .config import LOCK_FILE, PROVIDERS, RUNTIME, STATE_FILE, Config, move_old
 from .files import LocalFile
 from .finding import Finder
@@ -31,6 +31,7 @@ from .plamo import PLAMO
 from .switching import GB, Switching, installed, missing, models, title
 from .segmenter import Segment
 from .session import Session, clean_cache
+from .terms import Terms
 from .translate import Translator, list_models
 from .updates import Updates
 
@@ -275,6 +276,9 @@ class App:
     async def open(self, request):
         b = await request.json()
         file = LocalFile(b["file"], self.broadcast, str(request.url.origin())) if isinstance(b.get("file"), dict) else None
+        pick = b.get("knowledge") if file else None  # which file about a topic it is to be, as chosen before an export
+        if pick and pick != NONE and not knowledge.named(pick):
+            raise EngineError("这份知识库已经不在了")
         async with self.open_lock:
             old, self.session = self.session, None
             if old:
@@ -282,6 +286,10 @@ class App:
             page = b.get("page") if isinstance(b.get("page"), dict) else {}
             aside = bool(b.get("aside")) and not file
             before = old if old and (file or old.export or b.get("export") or old.aside or aside) and old.serves(str(b.get("url") or ""), file, bool(b.get("keep"))) else None
+            if pick:
+                if before and (before.terms.topic.name if before.terms.topic else NONE) != pick:
+                    before = None  # what is there was made with another one
+                self.choices.pages[file.id] = pick
             s = self.session = Session(
                 self.cfg, self.http, self.broadcast, url=str(b.get("url") or ""), title=str(b.get("title") or "")[:300],
                 quality=str(b.get("quality") or (SOUND if aside else self.cfg["stream"]["quality"])),
@@ -469,6 +477,13 @@ class App:
             return web.json_response({"ok": True})
         return web.json_response(await self.finder.find(b))
 
+    async def choice(self, request):
+        """Which file about a topic would be used for a video file that is not open yet."""
+        b = await request.json()
+        terms = Terms(self.cfg, self.http, Usage())
+        terms.choices, file = self.choices, LocalFile(b, self.broadcast)
+        return web.json_response(terms.ahead(file.id, file.title))
+
     async def ask_for_knowledge(self, request):
         return web.json_response({"prompt": knowledge.request()})
 
@@ -550,7 +565,7 @@ class App:
             web.post("/api/open", self.open), web.post("/api/stop", self.stop),
             web.post("/api/seek", self.seek), web.post("/api/align", self.align), web.post("/api/retranslate", self.retranslate), web.get("/api/models", self.models),
             web.post("/api/test", self.test), web.post("/api/speed", self.speed), web.post("/api/prepare-model", self.prepare_model),
-            web.post("/api/knowledge", self.show_knowledge), web.get("/api/knowledge", self.ask_for_knowledge), web.get("/api/making", self.making), web.get("/api/find", self.finding), web.post("/api/find", self.find), web.post("/api/terms", self.study), web.post("/api/log", self.export_log),
+            web.post("/api/knowledge", self.show_knowledge), web.get("/api/knowledge", self.ask_for_knowledge), web.post("/api/choice", self.choice), web.get("/api/making", self.making), web.get("/api/find", self.finding), web.post("/api/find", self.find), web.post("/api/terms", self.study), web.post("/api/log", self.export_log),
             web.post("/api/update", self.software_update),
             web.get("/api/parsers", self.show_parsers), web.post("/api/parsers", self.update_parsers), web.post("/api/restart", self.restart),
             web.get("/api/cli", self.command_lines), web.post("/api/cli", self.set_up_command_line),

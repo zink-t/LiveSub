@@ -721,14 +721,20 @@ def test_whisper_leaves_room_for_plamo_from_the_start(tmp_path, monkeypatch):
 
     loaded = []
     monkeypatch.setattr(ctranslate2, "get_cuda_device_count", lambda: 1)
-    monkeypatch.setattr(faster_whisper, "WhisperModel", lambda path, device, compute_type: loaded.append(compute_type) or types.SimpleNamespace(transcribe=lambda *a, **k: None))
+    monkeypatch.setattr(faster_whisper, "WhisperModel", lambda path, device, compute_type: loaded.append(compute_type) or types.SimpleNamespace(transcribe=lambda *a, **k: None, model=types.SimpleNamespace(compute_type=compute_type)))
     monkeypatch.setattr(asr, "room", lambda: 6000)
+    monkeypatch.setattr(ctranslate2, "get_supported_compute_types", lambda device: able)
+    able = {"float16", "int8_float16", "int8_float32", "float32"}
     (tmp_path / "model.bin").write_bytes(b"x")
     for wanted, state, kind in ((False, "idle", "float16"), (True, "loading", "int8_float16"), (True, "error", "float16")):
         monkeypatch.setattr(asr.PLAMO, "wanted", wanted)  # it is loading as well, and has not taken its part yet
         monkeypatch.setattr(asr.PLAMO, "state", state)
         LocalWhisper()._load(str(tmp_path), "auto")
         assert loaded.pop() == kind and not loaded
+    able = {"int8", "int8_float32", "float32"}  # a GTX 1060
+    local = LocalWhisper()
+    local._load(str(tmp_path), "auto")
+    assert loaded == ["int8_float32"] and local.device == "GPU" and local.tight, "there is nothing smaller to change to later"
 
 
 def test_the_same_word_over_and_over_is_no_talk(monkeypatch):
