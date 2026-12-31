@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>LiveSub 直播字幕</title>
+<link rel="icon" href="icons/32.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z" fill="currentColor"/></symbol>
+  <symbol id="i-vol" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.500z" fill="currentColor"/><path d="M15 9a4.2 4.2 0 0 1 0 6M17.5 6.500a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 19V5L7.5 9.500z" fill="currentColor"/><path d="M15.5 9.500l5 5m0-5l-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-sub" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6.5 15h7M16 15h1.500M6.5 11.500h2M11 11.500h6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-dm" viewBox="0 0 24 24"><path d="M20.500 12.500V8A3 3 0 0 0 17.500 5h-11a3 3 0 0 0-3 3v8a3 3 0 0 0 3 3H12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7 9.500h4M13.500 9.500H17M7 13.500h6.500M15 17.500h6M18 21h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-pip" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="11.5" y="11" width="7" height="5.5" rx="1" fill="currentColor"/></symbol>
+  <symbol id="i-page" viewBox="0 0 24 24"><path d="M20 11V7.500A2.500 2.500 0 0 0 17.500 5h-11A2.500 2.500 0 0 0 4 7.500v9A2.500 2.500 0 0 0 6.500 19H11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M4 9.200h16" stroke="currentColor" stroke-width="1.8"/><path d="M13.500 20v-6h6M13.800 14.300l6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" transform="rotate(180 16.700 17.200)"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M14.5 5v14" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/></symbol>
+</svg>
+
+<header class="bar">
+  <button id="grab" class="btn primary" title="查找当前播放中的直播标签页">捕获播放中的直播</button>
+  <form id="openForm" class="open">
+    <input id="url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="粘贴直播间、视频或 m3u8 / flv 链接" aria-label="直播链接">
+    <button class="btn" type="submit">播放</button>
+  </form>
+  <button id="fileButton" class="btn" type="button" title="打开本地视频或导出 SRT 字幕">打开文件</button>
+  <input id="file" type="file" hidden>
+  <select id="quality" class="quality" aria-label="清晰度" hidden></select>
+  <button id="stop" class="btn icon" aria-label="停止播放" title="停止播放" hidden><svg><use href="#i-stop"/></svg></button>
+  <button id="panelToggle" class="btn icon" aria-label="展开/收起设置面板" title="展开/收起设置面板" aria-expanded="true"><svg><use href="#i-panel"/></svg></button>
+</header>
+
+<main>
+  <section id="stage" class="stage" aria-label="播放器">
+    <video id="video" playsinline></video>
+    <canvas id="still" class="still" hidden></canvas>
+    <div id="danmaku" class="danmaku" aria-hidden="true"></div>
+    <div id="sub" class="sub" hidden><div id="subInner" class="sub-inner"><p id="subZh" class="zh"></p><p id="subSrc" class="src"></p></div></div>
+    <div id="songCard" class="card" aria-hidden="true"></div>
+    <div id="guide" class="guide"><i class="v"></i><i class="h"></i></div>
+
+    <div id="empty" class="empty">
+      <h1>LiveSub 直播字幕</h1>
+      <p>在视频页面点击工具栏 LiveSub 图标即可播放（默认在原网页叠加字幕，无法叠加时在播放器中播放），也可从左上角捕获标签页或粘贴链接。</p>
+      <p>支持直接拖入本地视频文件进行播放或导出 SRT 字幕。</p>
+      <p id="setupHint" class="hint" hidden></p>
+    </div>
+    <div id="install" class="empty" hidden>
+      <h1>请先安装本地组件</h1>
+      <p>流媒体抓取与本地语音识别依赖本地后端组件。</p>
+      <ol>
+        <li>打开 LiveSub 目录，双击运行 <b>install.bat</b>。</li>
+        <li>选择安装路径并点击“安装”，等待完成。</li>
+        <li>安装完成后返回此页即可自动继续。</li>
+      </ol>
+    </div>
+    <div id="away" class="empty away" hidden role="status">
+      <h1>原网页叠加播放中</h1>
+      <p id="awayText"></p>
+      <div class="inline"><button id="awayGo" class="btn primary" type="button">切换到原网页</button><button id="awayBack" class="btn" type="button">切回播放器</button></div>
+    </div>
+    <div id="wait" class="wait" hidden role="status"><div class="spinner"></div><p id="waitText"></p><div class="meter"><i id="waitBar"></i></div><div class="inline"><button id="waitFind" class="btn primary" type="button" title="将页面源码与网络请求发送给订阅 AI 以解析视频流" hidden>用 AI 抓流</button><button id="waitStop" class="btn" type="button" hidden>停止</button><button id="waitUpdate" class="btn" type="button" title="网站改版后可更新解析组件恢复支持" hidden>更新解析组件</button><button id="waitLog" class="btn" type="button" title="日志包含观看过的节目标题与网址，不含 API Key 与账号信息" hidden>导出日志</button></div></div>
+    <div id="job" class="wait job" hidden role="status"><p id="jobText" class="big"></p><div class="meter"><i id="jobBar"></i></div><p id="jobNote"></p><div id="jobDo" class="inline"></div></div>
+    <div id="hold" class="hold" hidden role="status"></div>
+    <div id="alert" class="alert" hidden role="alert"><span id="alertText"></span><button id="alertFix" class="link" hidden>前往设置</button></div>
+
+    <div id="controls" class="controls" hidden>
+      <div id="rail" class="rail" role="slider" tabindex="0" aria-label="播放进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="track"><i id="railBuf"></i><i id="railReady"></i><i id="railPlayed"></i></div><b id="railHead"></b><span id="railTip" class="tip" hidden></span>
+      </div>
+      <div class="row">
+        <button id="play" class="ctl" aria-label="播放"><svg><use href="#i-play"/></svg></button>
+        <button id="mute" class="ctl" aria-label="静音"><svg><use href="#i-vol"/></svg></button>
+        <input id="volume" class="volume" type="range" min="0" max="1" step="0.01" aria-label="音量">
+        <span id="clock" class="clock"></span>
+        <button id="live" class="live" hidden></button>
+        <span class="grow"></span>
+        <span id="mediaTitle" class="title"></span>
+        <button id="subToggle" class="ctl" aria-label="字幕开关" aria-pressed="true" title="字幕开关 (C)"><svg><use href="#i-sub"/></svg></button>
+        <button id="dmToggle" class="ctl" aria-label="弹幕开关" aria-pressed="true" title="弹幕开关 (D)" hidden><svg><use href="#i-dm"/></svg></button>
+        <button id="onPage" class="ctl" aria-label="原网页叠加模式" title="切换至原网页叠加显示字幕" hidden><svg><use href="#i-page"/></svg></button>
+        <button id="pip" class="ctl" aria-label="画中画播放" title="画中画播放（保留字幕）" hidden><svg><use href="#i-pip"/></svg></button>
+        <button id="full" class="ctl" aria-label="全屏" title="全屏 (F)"><svg><use href="#i-full"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <aside id="panel" class="panel" aria-label="设置">
+    <div class="tabs" role="tablist">
+      <button role="tab" id="t-sub" aria-controls="p-sub" aria-selected="true">字幕</button>
+      <button role="tab" id="t-engine" aria-controls="p-engine" aria-selected="false" tabindex="-1">引擎</button>
+      <button role="tab" id="t-prompt" aria-controls="p-prompt" aria-selected="false" tabindex="-1">提示词</button>
+      <button role="tab" id="t-log" aria-controls="p-log" aria-selected="false" tabindex="-1">记录</button>
+    </div>
+    <div id="p-sub" class="page" role="tabpanel" aria-labelledby="t-sub"></div>
+    <div id="p-engine" class="page" role="tabpanel" aria-labelledby="t-engine" hidden></div>
+    <div id="p-prompt" class="page" role="tabpanel" aria-labelledby="t-prompt" hidden></div>
+    <div id="p-log" class="page log" role="tabpanel" aria-labelledby="t-log" hidden></div>
+  </aside>
+</main>
+
+<dialog id="picker" class="picker"><form method="dialog"><h2>选择标签页</h2><p class="note">正在播放的标签页优先显示。</p><ul id="pickerList"></ul><div class="end"><button class="btn">取消</button></div></form></dialog>
+<dialog id="setup" class="setup" aria-label="首次使用引导"></dialog>
+<dialog id="fetch" class="picker" aria-labelledby="fetchTitle"></dialog>
+<div id="drop" class="drop" hidden><div data-do="play"><b>播放</b><span>实时播放并生成字幕</span></div><div data-do="save"><b>导出 SRT</b><span>直接生成整片 SRT 字幕</span></div></div>
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script src="vendor/hls.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

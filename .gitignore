@@ -1,0 +1,31 @@
+# Local Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+
+# Local credentials and runtime data
+.env
+.env.*
+!.env.example
+cookies.txt
+credentials.json
+secrets.json
+*.key
+*.pem
+*.log
+.cache/
+
+# Build artifacts and editor state
+/dist/
+/build/
+*.egg-info/
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+/LiveSub-*.zip

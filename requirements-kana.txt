@@ -1,0 +1,2 @@
+# How Japanese is read, for computers whose Windows does not know it
+janome>=0.6,<1

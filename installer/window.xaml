@@ -1,0 +1,109 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="安装 LiveSub" Width="640" Height="500" WindowStyle="None" ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen"
+        Background="#0D0F11" Foreground="#E9E6DF" FontFamily="Microsoft YaHei UI, Segoe UI" FontSize="14" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+  <WindowChrome.WindowChrome><WindowChrome CaptionHeight="44" ResizeBorderThickness="0" GlassFrameThickness="1" CornerRadius="0" UseAeroCaptionButtons="False"/></WindowChrome.WindowChrome>
+  <Window.Resources>
+    <SolidColorBrush x:Key="Muted" Color="#9BA1A6"/><SolidColorBrush x:Key="Line" Color="#2C3136"/><SolidColorBrush x:Key="Sub" Color="#F4C63D"/>
+    <SolidColorBrush x:Key="Panel" Color="#15181B"/><SolidColorBrush x:Key="Raised" Color="#1F2327"/><SolidColorBrush x:Key="Ok" Color="#7CC48D"/><SolidColorBrush x:Key="Bad" Color="#FF8A80"/>
+    <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style>
+    <Style x:Key="H1" TargetType="TextBlock"><Setter Property="FontSize" Value="23"/><Setter Property="FontWeight" Value="Bold"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
+    <Style x:Key="Small" TargetType="TextBlock"><Setter Property="FontSize" Value="12.5"/><Setter Property="Foreground" Value="{StaticResource Muted}"/><Setter Property="LineHeight" Value="20"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
+    <Style TargetType="Button">
+      <Setter Property="Foreground" Value="#E9E6DF"/><Setter Property="Background" Value="#1F2327"/><Setter Property="BorderBrush" Value="#2C3136"/><Setter Property="Padding" Value="16,7"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle"><Setter.Value><Style><Setter Property="Control.Template"><Setter.Value><ControlTemplate><Rectangle Margin="-3" RadiusX="9" RadiusY="9" Stroke="#F4C63D" StrokeThickness="2"/></ControlTemplate></Setter.Value></Setter></Style></Setter.Value></Setter>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Border x:Name="b" CornerRadius="7" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+        <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Opacity" Value=".85"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value=".45"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="#F4C63D"/><Setter Property="BorderBrush" Value="#F4C63D"/><Setter Property="Foreground" Value="#1B1707"/><Setter Property="FontWeight" Value="Bold"/><Setter Property="Padding" Value="28,8"/></Style>
+    <Style x:Key="Caption" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="Transparent"/><Setter Property="Padding" Value="0"/><Setter Property="Width" Value="40"/><Setter Property="Height" Value="32"/><Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/></Style>
+    <Style x:Key="Link" TargetType="Button"><Setter Property="Foreground" Value="#F4C63D"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><TextBlock Text="{TemplateBinding Content}" TextDecorations="Underline" FontSize="12.5"/></ControlTemplate></Setter.Value></Setter></Style>
+    <Style TargetType="TextBox"><Setter Property="Foreground" Value="#E9E6DF"/><Setter Property="Background" Value="#0D0F11"/><Setter Property="BorderBrush" Value="#2C3136"/><Setter Property="CaretBrush" Value="#E9E6DF"/><Setter Property="Padding" Value="8,7"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox"><Border x:Name="b" CornerRadius="7" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"><ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"/></Border>
+        <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#F4C63D"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".6"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+    <Style TargetType="ProgressBar"><Setter Property="Height" Value="8"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ProgressBar"><Grid><Border x:Name="PART_Track" CornerRadius="4" Background="#1F2327"/><Border x:Name="PART_Indicator" CornerRadius="4" Background="#F4C63D" HorizontalAlignment="Left"/></Grid></ControlTemplate></Setter.Value></Setter></Style>
+  </Window.Resources>
+  <Border BorderBrush="{StaticResource Line}" BorderThickness="1"><Grid>
+    <Grid.RowDefinitions><RowDefinition Height="44"/><RowDefinition/></Grid.RowDefinitions>
+    <DockPanel Background="{StaticResource Panel}" LastChildFill="True">
+      <Image x:Name="Icon1" Width="20" Height="20" Margin="14,0,9,0"/>
+      <Button x:Name="Close" DockPanel.Dock="Right" Style="{StaticResource Caption}" Margin="0,0,6,0" ToolTip="关闭" AutomationProperties.Name="关闭"><Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="#9BA1A6" StrokeThickness="1.4"/></Button>
+      <Button x:Name="Minimize" DockPanel.Dock="Right" Style="{StaticResource Caption}" ToolTip="最小化" AutomationProperties.Name="最小化"><Path Data="M0,0 L11,0" Stroke="#9BA1A6" StrokeThickness="1.4"/></Button>
+      <TextBlock x:Name="Caption1" Text="安装 LiveSub" VerticalAlignment="Center" Foreground="{StaticResource Muted}" FontSize="13"/>
+    </DockPanel>
+
+    <!-- 1: where to -->
+    <DockPanel x:Name="PageChoose" Grid.Row="1" Margin="34,26,34,24">
+      <DockPanel DockPanel.Dock="Bottom" LastChildFill="False">
+        <Button x:Name="Install" DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="安装" IsDefault="True" IsEnabled="False"/>
+        <TextBlock x:Name="Wrong" DockPanel.Dock="Left" MaxWidth="420" VerticalAlignment="Center" Foreground="{StaticResource Bad}" FontSize="13"/>
+      </DockPanel>
+      <StackPanel>
+        <TextBlock x:Name="ChooseTitle" Style="{StaticResource H1}" Text="安装 LiveSub"/>
+        <TextBlock x:Name="ChooseSub" Margin="0,6,0,22" Foreground="{StaticResource Muted}" Text="为直播与视频生成实时同步的简体中文字幕"/>
+        <TextBlock Text="安装路径" Margin="0,0,0,7"/>
+        <DockPanel><Button x:Name="Browse" DockPanel.Dock="Right" Content="更改…" Margin="8,0,0,0"/><TextBox x:Name="Place" AutomationProperties.Name="安装路径" VerticalContentAlignment="Center"/></DockPanel>
+        <TextBlock x:Name="Room" Style="{StaticResource Small}" Margin="1,8,0,18"/>
+        <Border CornerRadius="9" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="16,12"><StackPanel x:Name="Found"/></Border>
+      </StackPanel>
+    </DockPanel>
+
+    <!-- 2: working -->
+    <DockPanel x:Name="PageWork" Grid.Row="1" Margin="34,26,34,24" Visibility="Collapsed">
+      <DockPanel DockPanel.Dock="Bottom" LastChildFill="False">
+        <Button x:Name="Retry" DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="重试" Margin="8,0,0,0" Visibility="Collapsed"/>
+        <Button x:Name="Cancel" DockPanel.Dock="Right" Content="取消"/>
+        <Button x:Name="Details" DockPanel.Dock="Left" Style="{StaticResource Link}" Content="展开详细日志" VerticalAlignment="Center"/>
+      </DockPanel>
+      <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+        <StackPanel>
+          <TextBlock x:Name="WorkTitle" Style="{StaticResource H1}" Text="正在安装"/>
+          <TextBlock x:Name="WorkSub" Margin="0,6,0,20" Foreground="{StaticResource Muted}" Text="请稍候"/>
+          <ProgressBar x:Name="Bar" Maximum="1" AutomationProperties.Name="安装进度"/>
+          <DockPanel Margin="0,9,0,18"><TextBlock x:Name="Percent" DockPanel.Dock="Right" FontSize="12.5" Foreground="{StaticResource Muted}"/><TextBlock x:Name="Doing" Style="{StaticResource Small}" AutomationProperties.LiveSetting="Polite"/></DockPanel>
+        </StackPanel>
+        <StackPanel x:Name="Steps" Grid.Row="1"/>
+        <TextBox x:Name="Log" Grid.Row="1" Margin="0,0,0,14" Visibility="Collapsed" IsReadOnly="True" FontFamily="Consolas, Microsoft YaHei UI" FontSize="11.5" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="详细日志"/>
+      </Grid>
+    </DockPanel>
+
+    <!-- 3: into Chrome -->
+    <DockPanel x:Name="PageDrag" Grid.Row="1" Margin="26,16,26,18" Visibility="Collapsed">
+      <DockPanel DockPanel.Dock="Bottom" LastChildFill="False" Margin="0,12,0,0">
+        <Button x:Name="Done" DockPanel.Dock="Right" Content="已完成加载"/>
+        <Button x:Name="Again" DockPanel.Dock="Left" Style="{StaticResource Link}" Content="重新打开窗口" VerticalAlignment="Center"/>
+      </DockPanel>
+      <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <StackPanel Margin="0,0,18,0">
+          <TextBlock x:Name="DragTitle" FontSize="18" FontWeight="Bold" Text="最后一步：加载 Chrome 扩展"/>
+          <DockPanel Margin="0,13,0,0"><Border Width="22" Height="22" CornerRadius="11" Background="{StaticResource Sub}" VerticalAlignment="Top" Margin="0,0,10,0"><TextBlock Text="1" Foreground="#1B1707" FontWeight="Bold" FontSize="12.5" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+            <TextBlock x:Name="First" LineHeight="21"/></DockPanel>
+          <DockPanel Margin="0,9,0,0"><Border Width="22" Height="22" CornerRadius="11" Background="{StaticResource Sub}" VerticalAlignment="Top" Margin="0,0,10,0"><TextBlock Text="2" Foreground="#1B1707" FontWeight="Bold" FontSize="12.5" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+            <TextBlock x:Name="Second" LineHeight="21"><Run Text="将左侧窗口中的"/><Run Text=" extension " FontWeight="Bold" Foreground="#F4C63D"/><Run Text="文件夹拖入此页面并松开。"/></TextBlock></DockPanel>
+          <TextBlock x:Name="DragNote" Style="{StaticResource Small}" Margin="32,8,0,0"/>
+        </StackPanel>
+        <Canvas x:Name="Picture" Grid.Column="1" Width="216" Height="132" VerticalAlignment="Center" ClipToBounds="True">
+          <Border Canvas.Left="70" Canvas.Top="8" Width="144" Height="116" CornerRadius="7" Background="#F1F3F4"><Grid><Border Height="22" VerticalAlignment="Top" CornerRadius="7,7,0,0" Background="#DADCE0"/><TextBlock Text="扩展程序" FontSize="10" Foreground="#3C4043" Margin="8,4,0,0"/>
+            <TextBlock Text="开发者模式" FontSize="9" Foreground="#3C4043" HorizontalAlignment="Right" Margin="0,29,34,0"/><Border Width="22" Height="12" CornerRadius="6" Background="#1A73E8" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,29,7,0"><Ellipse Width="8" Height="8" Fill="White" HorizontalAlignment="Right" Margin="0,0,2,0"/></Border>
+            <Rectangle Margin="14,50,14,12" RadiusX="6" RadiusY="6" Stroke="#1A73E8" StrokeThickness="1.4" StrokeDashArray="4 3"/></Grid></Border>
+          <StackPanel x:Name="Folder" Width="62" Canvas.Left="0" Canvas.Top="60"><StackPanel.RenderTransform><TranslateTransform/></StackPanel.RenderTransform>
+            <Path Data="M2,4 Q2,1 5,1 L15,1 L19,6 L37,6 Q40,6 40,9 L40,29 Q40,32 37,32 L5,32 Q2,32 2,29 Z" Fill="#F4C63D" HorizontalAlignment="Center"/>
+            <Border Background="#1F2327" CornerRadius="3" Padding="4,0,4,1" HorizontalAlignment="Center" Margin="0,3,0,0"><TextBlock Text="extension" FontSize="10" Foreground="#E9E6DF"/></Border></StackPanel>
+          <Path x:Name="Pointer" Canvas.Left="38" Canvas.Top="82" Data="M0,0 L0,15 L4,11.5 L6.5,17 L9,16 L6.6,10.6 L12,10.6 Z" Fill="White" Stroke="#1B1707" StrokeThickness="1"><Path.RenderTransform><TranslateTransform/></Path.RenderTransform></Path>
+        </Canvas>
+      </Grid>
+    </DockPanel>
+
+    <!-- 4: finished -->
+    <DockPanel x:Name="PageEnd" Grid.Row="1" Margin="34,26,34,24" Visibility="Collapsed">
+      <DockPanel DockPanel.Dock="Bottom" LastChildFill="False"><Button x:Name="Finish" DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="完成"/></DockPanel>
+      <StackPanel VerticalAlignment="Center">
+        <Border Width="46" Height="46" CornerRadius="23" Background="#1D2B21" HorizontalAlignment="Left" Margin="0,0,0,14"><Path Data="M0,8 L6,14 L18,0" Stroke="#7CC48D" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+        <TextBlock Style="{StaticResource H1}" Text="安装完成"/>
+        <TextBlock x:Name="EndText" Margin="0,8,0,0" LineHeight="23"/>
+        <TextBlock x:Name="EndPlace" Style="{StaticResource Small}" Margin="0,14,0,0"/>
+      </StackPanel>
+    </DockPanel>
+  </Grid></Border>
+</Window>

@@ -1,0 +1,2 @@
+# Microsoft's C++ library, for computers that do not have it: speech recognition does not start without it
+msvc-runtime

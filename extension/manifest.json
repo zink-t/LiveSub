@@ -1,0 +1,42 @@
+{
+  "manifest_version": 3,
+  "name": "LiveSub 直播字幕",
+  "version": "3.9.10",
+  "description": "直播与视频实时中文字幕",
+  "minimum_chrome_version": "116",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAp/cG1vp9XGSrX8RDPC2B/gVMa6/9ykFLbw2ka8VNFS+puavysS8yyRtOLot6wQxa4PN4GH4BLCWK1F4T7TMDUBqmZC5ryrF4qwMe+fsY8mDHUvYVOxWQVTu2XCsYjE/ib1+XUeXuQUaKqNyMb0Ih1IdEhtsjXeIFDxrTQ//Dsg/PkRhmvJVcqy68cDJsp49N0jC5+9jlHlKXDs2AyVeD9sXqOxChjrW4qtsQEFPtNMRAYqAS5V3k8KhnOzLRFs7UcS6MuRwNmtSC0xWqfbimOXefnxJcKD95LmF5cDXnBt3MfLIh81YIWe5KRkCNAgfRFGcJZznZlGCc/P6bDKvaDwIDAQAB",
+  "permissions": [
+    "tabs",
+    "scripting",
+    "webRequest",
+    "cookies",
+    "storage",
+    "nativeMessaging"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "action": {
+    "default_title": "在 LiveSub 中打开当前标签页并生成中文字幕",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png"
+    }
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+L"
+      }
+    }
+  }
+}

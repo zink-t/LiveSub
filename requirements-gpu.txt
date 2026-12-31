@@ -1,0 +1,3 @@
+# CUDA libraries for local Whisper on NVIDIA cards
+nvidia-cublas-cu12
+nvidia-cudnn-cu12>=9,<10
